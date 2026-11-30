@@ -15,12 +15,39 @@ Veronica is a hybrid-AI product built on **Firebase AI Logic**: Gemini Nano on-d
 - **Web:** https://veronica-dev.web.app (Firebase Hosting, project `veronica-dev`)
 - **Android:** `com.veronica.app.debug`, signed into the same project
 - **Auth:** Email/Password and Google are enabled
-- **Inference:** Firebase AI Logic, Gemini Developer API backend (`gemini-2.5-flash`),
+- **Inference:** Firebase AI Logic, Gemini Developer API backend (`gemini-3.8-flash`),
   so it runs without a Blaze plan. On-device Nano is used when the device reports it.
+  (`gemini-2.5-flash` is being retired for new projects — the model is set in
+  `VITE_CLOUD_MODEL` / `CLOUD_MODEL`.)
 - **Data:** Firestore `users/{uid}/…`, owner-only, validated per collection
 
 A reviewer account exists for the demo. Ask the submitter for its password — it is
 deliberately not written into this repository.
+
+### What the shipped app does *not* do
+
+It is a chat client with memory, tasks and hybrid routing. It has **no device tools**:
+no timer, alarm, calendar, SMS, contacts, maps or notification access. Ask it to set an
+alarm and it says so. A deterministic device-command layer exists in
+`apps/android/.../device/` (parser, intents, notification listener) but is **not
+installed in the recorded build**.
+
+## Screens
+
+| | |
+| --- | --- |
+| ![The phone, signed in and synced](docs/android-live-sync.png) | ![The web app, live](docs/web-live.png) |
+| **Phone** — signed into the same account; the web conversation synced down | **Web** — https://veronica-dev.web.app, real Gemini replies |
+| ![Alarms](docs/android-alarms.png) | ![Notifications](docs/android-notifications.png) |
+| **Clock** — the device's own alarms (system app, not Veronica) | **Notification shade** — five real notifications |
+| ![Message draft](docs/android-sms-draft.png) | ![Voice](docs/android-assistant.png) |
+| **Messages** — draft prepared by handoff | **Assistant** — spoken replies, mic with auto-send |
+
+## Recordings
+
+- `docs/veronica-demo.webm` — 80 s, narrated, demo-mode UI.
+- `docs/veronica-run.mp4` — 46 s, silent, emulator: alarms → notifications → draft → app.
+- `docs/veronica-run2.mp4` — 25 s, silent, the same walk cut tighter.
 
 ## Demo — 80 seconds
 

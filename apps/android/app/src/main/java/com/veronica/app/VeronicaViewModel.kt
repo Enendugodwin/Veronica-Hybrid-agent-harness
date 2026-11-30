@@ -12,6 +12,8 @@ import com.veronica.app.agents.AgentToolContext
 import com.veronica.app.agents.Planner
 import com.veronica.app.data.DemoAuthGateway
 import com.veronica.app.data.ServicesFactory
+import com.veronica.app.device.DeviceActions
+import com.veronica.app.device.DeviceCommandParser
 import com.veronica.app.domain.AiPreferences
 import com.veronica.app.domain.ChatMessage
 import com.veronica.app.domain.Conversation
@@ -329,6 +331,29 @@ class VeronicaViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 repository.saveMessage(userMessage)
                 bumpConversation(id, conversationId, text, 1)
+
+                // Device actions run before the model: they must work even when the
+                // network (or the model) is unavailable.
+                DeviceCommandParser.parse(text)?.let { command ->
+                    val reply = DeviceActions.execute(getApplication(), command)
+                    log("ok", "Device action: ${command::class.simpleName}")
+                    repository.saveMessage(
+                        ChatMessage(
+                            id = "msg_${UUID.randomUUID()}",
+                            conversationId = conversationId,
+                            uid = id,
+                            role = MessageRole.ASSISTANT,
+                            text = reply,
+                            source = SourceLabel.ON_DEVICE,
+                            model = "device tools",
+                            reason = command::class.simpleName,
+                            deviceId = deviceId,
+                            createdAt = System.currentTimeMillis(),
+                        ),
+                    )
+                    bumpConversation(id, conversationId, reply, 1)
+                    return@launch
+                }
 
                 val type = taskType ?: InferenceRouter.inferTaskType(text)
                 val relevant = relevantMemories(text)
