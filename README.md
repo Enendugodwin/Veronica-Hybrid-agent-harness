@@ -10,6 +10,12 @@ Veronica is a hybrid-AI product built on **Firebase AI Logic**: Gemini Nano on-d
 
 ---
 
+## Demo — 80 seconds
+
+[docs/veronica-demo.webm](docs/veronica-demo.webm) — narrated walkthrough of the phone app: the
+one-tap demo entry, a real conversation, spoken replies, voice input, and an agent step waiting for
+approval. The screenshots behind it are in `docs/`.
+
 ## Status (read this first)
 
 This repository is a working, buildable implementation of the plan, with an honest line between "verified" and "scaffolded".
