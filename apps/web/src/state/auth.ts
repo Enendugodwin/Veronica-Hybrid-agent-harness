@@ -10,7 +10,7 @@ import {
   type User,
 } from "firebase/auth";
 import { initFirebase, getFirebase } from "@/firebase/client";
-import { isFirebaseConfigured } from "@/firebase/config";
+import { isFirebaseConfigured, setDemoOverride } from "@/firebase/config";
 
 export interface Session {
   uid: string;
@@ -165,6 +165,7 @@ export function useAuth(): {
   const signOut = useCallback(async () => {
     if (!isFirebaseConfigured) {
       localStorage.removeItem(DEMO_KEY);
+      setDemoOverride(false);
       setSession(null);
       return;
     }
@@ -199,6 +200,9 @@ export function startDemoSession(displayName = "Demo"): Session {
   };
   try {
     localStorage.setItem(DEMO_KEY, JSON.stringify(session));
+    // Opt this browser out of Firebase until it signs out again, so the demo
+    // entry works even when .env.local holds real project keys.
+    setDemoOverride(true);
   } catch {
     /* private mode: the in-memory session still works after reload */
   }
