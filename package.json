@@ -1,0 +1,29 @@
+{
+  "name": "veronica",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Veronica — your personal AI operating layer. Android + Web, hybrid on-device/cloud inference on Firebase AI Logic.",
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @veronica/web",
+    "build": "npm run build -w @veronica/web",
+    "preview": "npm run preview -w @veronica/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "typecheck": "npm run typecheck -w @veronica/contracts && npm run typecheck -w @veronica/web",
+    "android:build": "cd apps/android && gradlew.bat assembleDebug",
+    "emulators": "firebase emulators:start --only auth,firestore,storage,functions"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "typescript": "~5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "engines": {
+    "node": ">=20.11"
+  }
+}

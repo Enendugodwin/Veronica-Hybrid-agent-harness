@@ -1,0 +1,226 @@
+rules_version = '2';
+
+/**
+ * Veronica — Cloud Firestore security rules.
+ *
+ * Model: everything lives under `users/{uid}` and is readable/writable only by that
+ * authenticated user. There is no shared or public collection. On top of ownership,
+ * each collection validates the document shape so a compromised client cannot write
+ * arbitrary fields, oversized payloads, or values the UI relies on.
+ *
+ * App Check is enforced at the Firebase service level (console toggle), not here —
+ * rules cannot see the App Check token.
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Every document must declare its own uid and it must match the path owner.
+    function ownsDocument() {
+      return incoming().uid == request.auth.uid;
+    }
+
+    function validString(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    function validOptionalString(value, max) {
+      return !(value in incoming()) || (value is string && value.size() <= max);
+    }
+
+    function validTimestamp(value) {
+      return value is number && value >= 0;
+    }
+
+    match /users/{uid} {
+
+      // ---- profile -------------------------------------------------------
+      match /profile/{docId} {
+        allow read: if isOwner(uid);
+        allow write: if isOwner(uid)
+          && docId == 'main'
+          && incoming().keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+          && incoming().uid == uid
+          && validString(incoming().displayName, 120)
+          && validOptionalString(incoming().email, 320)
+          && validOptionalString(incoming().photoUrl, 2048);
+        allow delete: if isOwner(uid);
+      }
+
+      // ---- settings ------------------------------------------------------
+      match /settings/{docId} {
+        allow read: if isOwner(uid);
+
+        allow write: if isOwner(uid) && docId == 'ai_preferences'
+          && incoming().keys().hasOnly([
+               'defaultMode', 'cloudModel', 'cloudFallbackAllowed',
+               'showInferenceSource', 'streamingEnabled',
+             ])
+          && incoming().defaultMode in [
+               'PREFER_ON_DEVICE', 'ONLY_ON_DEVICE', 'PREFER_IN_CLOUD', 'ONLY_IN_CLOUD',
+             ]
+          && validString(incoming().cloudModel, 128)
+          && incoming().cloudFallbackAllowed is bool
+          && incoming().showInferenceSource is bool
+          && incoming().streamingEnabled is bool;
+
+        allow write: if isOwner(uid) && docId == 'privacy'
+          && incoming().keys().hasOnly([
+               'localOnlyMode', 'requireMemoryApproval',
+               'requireNetworkApproval', 'retentionDays',
+             ])
+          && incoming().localOnlyMode is bool
+          && incoming().requireMemoryApproval is bool
+          && incoming().requireNetworkApproval is bool
+          && incoming().retentionDays is number
+          && incoming().retentionDays >= 0
+          && incoming().retentionDays <= 3650;
+
+        allow delete: if isOwner(uid);
+      }
+
+      // ---- conversations -------------------------------------------------
+      match /conversations/{conversationId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && ownsDocument()
+          && incoming().id == conversationId
+          && incoming().keys().hasOnly([
+               'id', 'uid', 'title', 'summary', 'lastMessagePreview',
+               'messageCount', 'pinned', 'originDeviceId',
+               'createdAt', 'updatedAt', 'version',
+             ])
+          && validString(incoming().title, 200)
+          && validOptionalString(incoming().summary, 4000)
+          && validOptionalString(incoming().lastMessagePreview, 500)
+          && incoming().messageCount is number
+          && incoming().messageCount >= 0
+          && incoming().pinned is bool
+          && validString(incoming().originDeviceId, 128)
+          && validTimestamp(incoming().createdAt)
+          && validTimestamp(incoming().updatedAt)
+          && incoming().version is number;
+        allow delete: if isOwner(uid);
+
+        match /messages/{messageId} {
+          allow read: if isOwner(uid);
+          allow create, update: if isOwner(uid)
+            && ownsDocument()
+            && incoming().id == messageId
+            && incoming().conversationId == conversationId
+            && incoming().keys().hasOnly([
+                 'id', 'conversationId', 'uid', 'role', 'text', 'source',
+                 'model', 'reason', 'attachments', 'deviceId', 'createdAt',
+               ])
+            && incoming().role in ['user', 'assistant', 'system', 'tool']
+            && incoming().source in ['ON_DEVICE', 'CLOUD', 'NONE']
+            && incoming().text is string
+            && incoming().text.size() <= 40000
+            && validString(incoming().deviceId, 128)
+            && validTimestamp(incoming().createdAt)
+            && validOptionalString(incoming().model, 128)
+            && validOptionalString(incoming().reason, 500)
+            && (!('attachments' in incoming())
+                || (incoming().attachments is list && incoming().attachments.size() <= 8));
+          allow delete: if isOwner(uid);
+        }
+      }
+
+      // ---- memory --------------------------------------------------------
+      match /memories/{memoryId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && ownsDocument()
+          && incoming().id == memoryId
+          && incoming().keys().hasOnly([
+               'id', 'uid', 'category', 'title', 'content', 'tags',
+               'sensitivity', 'pinned', 'source', 'createdAt', 'updatedAt',
+             ])
+          && incoming().category in ['conversation', 'preference', 'project', 'knowledge']
+          && validString(incoming().title, 200)
+          && incoming().content is string
+          && incoming().content.size() <= 20000
+          && incoming().tags is list
+          && incoming().tags.size() <= 24
+          && incoming().sensitivity in ['normal', 'private']
+          && incoming().pinned is bool
+          && validTimestamp(incoming().createdAt)
+          && validTimestamp(incoming().updatedAt);
+        allow delete: if isOwner(uid);
+      }
+
+      // ---- tasks ---------------------------------------------------------
+      match /tasks/{taskId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && ownsDocument()
+          && incoming().id == taskId
+          && incoming().keys().hasOnly([
+               'id', 'uid', 'conversationId', 'title', 'goal', 'agent', 'status',
+               'steps', 'result', 'originDeviceId', 'activeDeviceId',
+               'needsApproval', 'createdAt', 'updatedAt', 'version',
+             ])
+          && validString(incoming().title, 200)
+          && validString(incoming().goal, 4000)
+          && incoming().agent in [
+               'orchestrator', 'research', 'knowledge', 'productivity',
+               'communication', 'device', 'security',
+             ]
+          && incoming().status in [
+               'draft', 'planning', 'awaiting_approval', 'running',
+               'paused', 'completed', 'failed', 'cancelled',
+             ]
+          && incoming().steps is list
+          && incoming().steps.size() <= 40
+          && validString(incoming().originDeviceId, 128)
+          && validOptionalString(incoming().activeDeviceId, 128)
+          && validOptionalString(incoming().result, 40000)
+          && validTimestamp(incoming().createdAt)
+          && validTimestamp(incoming().updatedAt)
+          && incoming().version is number;
+        allow delete: if isOwner(uid);
+      }
+
+      // ---- devices -------------------------------------------------------
+      match /devices/{deviceId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && ownsDocument()
+          && incoming().id == deviceId
+          && incoming().keys().hasOnly([
+               'id', 'uid', 'name', 'platform', 'appVersion', 'environment',
+               'capabilities', 'lastActiveAt', 'registeredAt', 'pushToken',
+             ])
+          && validString(incoming().name, 120)
+          && incoming().platform in ['web', 'android']
+          && validString(incoming().appVersion, 64)
+          && validString(incoming().environment, 200)
+          && incoming().capabilities is map
+          && validTimestamp(incoming().lastActiveAt)
+          && validTimestamp(incoming().registeredAt);
+        allow delete: if isOwner(uid);
+      }
+
+      // Anything not explicitly matched above under this user is denied.
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Default deny everywhere else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

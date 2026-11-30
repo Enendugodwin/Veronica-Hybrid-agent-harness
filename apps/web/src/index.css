@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #07070d;
+  --color-ink-900: #0b0b14;
+  --color-ink-850: #10101b;
+  --color-ink-800: #151524;
+  --color-ink-700: #1e1e31;
+  --color-ink-600: #2a2a42;
+  --color-ink-500: #3a3a58;
+
+  --color-mist-100: #f4f4fb;
+  --color-mist-200: #dedeef;
+  --color-mist-300: #b9b9d2;
+  --color-mist-400: #8f8fae;
+  --color-mist-500: #6b6b88;
+
+  --color-violet-glow: #8b7cff;
+  --color-violet-deep: #5b46f5;
+  --color-cyan-signal: #4fd8e8;
+  --color-lime-signal: #a8e86b;
+  --color-amber-warn: #f2b45c;
+  --color-rose-danger: #f2708a;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-xl2: 1.25rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-ink-950 text-mist-100 font-sans antialiased;
+    background-image:
+      radial-gradient(1200px 600px at 15% -10%, rgba(91, 70, 245, 0.22), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(79, 216, 232, 0.1), transparent 55%),
+      linear-gradient(to bottom, #07070d, #07070d);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: rgba(139, 124, 255, 0.35);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-violet-glow);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #26263c;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-white/8 bg-ink-900/70 backdrop-blur-xl;
+  }
+  .panel-quiet {
+    @apply rounded-xl border border-white/6 bg-white/[0.02];
+  }
+  .hairline {
+    @apply border-white/8;
+  }
+  .kbd {
+    @apply rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-mist-300;
+  }
+  .meta {
+    @apply font-mono text-[11px] uppercase tracking-[0.14em] text-mist-400;
+  }
+
+  /* Button base. Grouped selectors, because Tailwind v4 @apply cannot reference a
+     custom component class from another rule. */
+  .btn,
+  .btn-primary,
+  .btn-ghost,
+  .btn-quiet,
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium
+      transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply text-white;
+    background-image: linear-gradient(135deg, #6d5bff, #5b46f5);
+    box-shadow: 0 10px 30px -12px rgba(91, 70, 245, 0.8);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-image: linear-gradient(135deg, #7d6dff, #6a55ff);
+  }
+  .btn-ghost {
+    @apply border border-white/10 bg-white/[0.03] text-mist-200 hover:bg-white/[0.07];
+  }
+  .btn-quiet {
+    @apply text-mist-300 hover:bg-white/[0.06] hover:text-mist-100;
+  }
+  .btn-danger {
+    @apply border border-rose-danger/30 bg-rose-danger/10 text-rose-danger hover:bg-rose-danger/20;
+  }
+  .field {
+    @apply w-full rounded-lg border border-white/10 bg-ink-850/80 px-3 py-2 text-sm text-mist-100
+      placeholder:text-mist-500 focus:border-violet-glow/60 focus:outline-none;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04]
+      px-2.5 py-1 font-mono text-[11px] text-mist-300;
+  }
+  .gradient-text {
+    background: linear-gradient(120deg, #ffffff 10%, #b9aeff 55%, #7fe6f2 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-rise {
+  animation: rise 0.28s ease-out both;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.animate-pulse-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
