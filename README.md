@@ -10,6 +10,18 @@ Veronica is a hybrid-AI product built on **Firebase AI Logic**: Gemini Nano on-d
 
 ---
 
+## Live deployment
+
+- **Web:** https://veronica-dev.web.app (Firebase Hosting, project `veronica-dev`)
+- **Android:** `com.veronica.app.debug`, signed into the same project
+- **Auth:** Email/Password and Google are enabled
+- **Inference:** Firebase AI Logic, Gemini Developer API backend (`gemini-2.5-flash`),
+  so it runs without a Blaze plan. On-device Nano is used when the device reports it.
+- **Data:** Firestore `users/{uid}/…`, owner-only, validated per collection
+
+A reviewer account exists for the demo. Ask the submitter for its password — it is
+deliberately not written into this repository.
+
 ## Demo — 80 seconds
 
 [docs/veronica-demo.webm](docs/veronica-demo.webm) — narrated walkthrough of the phone app: the

@@ -35,8 +35,10 @@ service cloud.firestore {
       return value is string && value.size() > 0 && value.size() <= max;
     }
 
-    function validOptionalString(value, max) {
-      return !(value in incoming()) || (value is string && value.size() <= max);
+    // Reading a missing field throws in rules, and a throwing condition denies the
+    // whole write. Optional fields must be tested through the map, not the value.
+    function validOptionalString(data, key, max) {
+      return !(key in data) || (data[key] is string && data[key].size() <= max);
     }
 
     function validTimestamp(value) {
@@ -53,8 +55,8 @@ service cloud.firestore {
           && incoming().keys().hasOnly(['uid', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
           && incoming().uid == uid
           && validString(incoming().displayName, 120)
-          && validOptionalString(incoming().email, 320)
-          && validOptionalString(incoming().photoUrl, 2048);
+          && validOptionalString(incoming(), 'email', 320)
+          && validOptionalString(incoming(), 'photoUrl', 2048);
         allow delete: if isOwner(uid);
       }
 
@@ -102,8 +104,8 @@ service cloud.firestore {
                'createdAt', 'updatedAt', 'version',
              ])
           && validString(incoming().title, 200)
-          && validOptionalString(incoming().summary, 4000)
-          && validOptionalString(incoming().lastMessagePreview, 500)
+          && validOptionalString(incoming(), 'summary', 4000)
+          && validOptionalString(incoming(), 'lastMessagePreview', 500)
           && incoming().messageCount is number
           && incoming().messageCount >= 0
           && incoming().pinned is bool
@@ -129,8 +131,8 @@ service cloud.firestore {
             && incoming().text.size() <= 40000
             && validString(incoming().deviceId, 128)
             && validTimestamp(incoming().createdAt)
-            && validOptionalString(incoming().model, 128)
-            && validOptionalString(incoming().reason, 500)
+            && validOptionalString(incoming(), 'model', 128)
+            && validOptionalString(incoming(), 'reason', 500)
             && (!('attachments' in incoming())
                 || (incoming().attachments is list && incoming().attachments.size() <= 8));
           allow delete: if isOwner(uid);
@@ -184,8 +186,8 @@ service cloud.firestore {
           && incoming().steps is list
           && incoming().steps.size() <= 40
           && validString(incoming().originDeviceId, 128)
-          && validOptionalString(incoming().activeDeviceId, 128)
-          && validOptionalString(incoming().result, 40000)
+          && validOptionalString(incoming(), 'activeDeviceId', 128)
+          && validOptionalString(incoming(), 'result', 40000)
           && validTimestamp(incoming().createdAt)
           && validTimestamp(incoming().updatedAt)
           && incoming().version is number;
